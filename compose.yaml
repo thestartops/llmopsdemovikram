@@ -5,39 +5,6 @@ services:
       - "127.0.0.1:${UI_PORT:-8501}:8501"
     environment:
       MODEL_BACKEND: ${MODEL_BACKEND:-mock}
-      MODEL_NAME: ${MODEL_NAME:-Qwen/Qwen2.5-1.5B-Instruct}
-      LLM_API_URL: ${LLM_API_URL:-http://vllm:8000}
+      MODEL_NAME: ${MODEL_NAME:-llama-3.1-8b-instruct}
+      LLM_API_URL: ${LLM_API_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
-      CHAT_INGRESS: ${CHAT_INGRESS:-direct}
-      LLM_API_HOP: ${LLM_API_HOP:-direct}
-      LITELLM_UPSTREAM: ${LITELLM_UPSTREAM:-unspecified}
-
-  vllm:
-    profiles: [gpu]
-    image: ${VLLM_IMAGE:-vllm/vllm-openai:v0.10.2}
-    command:
-      - --model
-      - ${MODEL_NAME:-Qwen/Qwen2.5-1.5B-Instruct}
-      - --host
-      - 0.0.0.0
-      - --port
-      - "8000"
-      - --dtype
-      - half
-      - --max-model-len
-      - ${MAX_MODEL_LENGTH:-4096}
-      - --gpu-memory-utilization
-      - ${GPU_MEMORY_UTILIZATION:-0.85}
-    gpus: all
-    shm_size: 2gb
-    volumes:
-      - model_cache:/root/.cache/huggingface
-    healthcheck:
-      test: [CMD, python3, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-      start_period: 10m
-
-volumes:
-  model_cache:

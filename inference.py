@@ -1,17 +1,18 @@
-"""Chat and readiness checks for the demo, vLLM, and LiteLLM backends."""
+"""Chat and readiness checks for the scripted demo and the LiteLLM gateway."""
 
 import json
 import os
+import ssl
 from dataclasses import dataclass, field
 from http.client import HTTPException
 from re import fullmatch
 from time import perf_counter
 from typing import Literal, TypedDict
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-DEFAULT_MODEL = "Qwen/Qwen2.5-1.5B-Instruct"
+DEFAULT_MODEL = "llama-3.1-8b-instruct"
 DEFAULT_TEMPERATURE = 0.7
 DEFAULT_TOP_P = 0.95
 
@@ -50,19 +51,16 @@ class Settings:
     model: str
     api_url: str
     api_key: str = field(default="", repr=False)
-    chat_ingress: str = "direct"
-    llm_api_hop: str = "direct"
-    litellm_upstream: str = "unspecified"
 
     @classmethod
     def from_env(cls) -> "Settings":
         backend = os.getenv("MODEL_BACKEND", "mock").strip().lower()
-        if backend not in {"mock", "vllm", "litellm"}:
-            raise ValueError("Set MODEL_BACKEND to mock, vllm, or litellm.")
+        if backend not in {"mock", "litellm"}:
+            raise ValueError("Set MODEL_BACKEND to mock or litellm.")
         model = os.getenv("MODEL_NAME", DEFAULT_MODEL).strip()
-        api_url = os.getenv("LLM_API_URL", "http://127.0.0.1:8000").strip().rstrip("/")
+        api_url = os.getenv("LLM_API_URL", "").strip().rstrip("/")
         api_key = ""
-        if backend != "mock":
+        if backend == "litellm":
             url = urlsplit(api_url)
             if (
                 url.scheme not in {"http", "https"}
@@ -72,25 +70,13 @@ class Settings:
                 or url.query
                 or url.fragment
             ):
-                raise ValueError("Set LLM_API_URL to the server origin, such as http://127.0.0.1:8000.")
+                raise ValueError("Set LLM_API_URL to the gateway origin, such as https://llm.kind.local:8443.")
             if not model:
-                raise ValueError("Set MODEL_NAME to the served model name or gateway alias.")
-        if backend == "litellm":
+                raise ValueError("Set MODEL_NAME to the LiteLLM model name.")
             api_key = os.getenv("LLM_API_KEY", "").strip()
             if not api_key or any(not 33 <= ord(char) <= 126 for char in api_key):
                 raise ValueError("Set LLM_API_KEY to a LiteLLM virtual key.")
-        chat_ingress = route_setting("CHAT_INGRESS", "direct", "envoy")
-        llm_api_hop = route_setting("LLM_API_HOP", "direct", "envoy")
-        litellm_upstream = route_setting("LITELLM_UPSTREAM", "unspecified", "simulator", "vllm", "inference-pool")
-        return cls(backend, model, api_url, api_key, chat_ingress, llm_api_hop, litellm_upstream)
-
-
-def route_setting(name: str, default: str, *other_values: str) -> str:
-    value = os.getenv(name, default).strip().lower()
-    choices = (default, *other_values)
-    if value not in choices:
-        raise ValueError(f"Set {name} to one of {', '.join(choices)}.")
-    return value
+        return cls(backend, model, api_url, api_key)
 
 
 @dataclass(frozen=True)
@@ -101,30 +87,45 @@ class Completion:
     http: HTTPObservation | None = None
 
 
-def ready(settings: Settings) -> bool:
+@dataclass(frozen=True)
+class Readiness:
+    ok: bool
+    detail: str
+
+
+def ready(settings: Settings) -> Readiness:
     if settings.backend == "mock":
-        return True
+        return Readiness(True, "Ready")
     try:
-        if settings.backend == "litellm":
-            request = api_request(settings, "/v1/models")
-            with urlopen(request, timeout=2) as response:
-                result = json.load(response)
-            models = result.get("data") if isinstance(result, dict) else None
-            return isinstance(models, list) and any(
-                isinstance(model, dict) and model.get("id") == settings.model for model in models
-            )
-        with urlopen(f"{settings.api_url}/health", timeout=2) as response:
-            return response.status == 200
-    except (OSError, HTTPException, ValueError):
-        return False
+        with urlopen(api_request(settings, "/v1/models"), timeout=2) as response:
+            result = json.load(response)
+    except HTTPError as error:
+        if error.code in (401, 403):
+            return Readiness(False, f"Key rejected (HTTP {error.code})")
+        return Readiness(False, f"Gateway returned HTTP {error.code}")
+    except (OSError, HTTPException) as error:
+        return Readiness(False, "TLS certificate not trusted" if untrusted_tls(error) else "Gateway unreachable")
+    except ValueError:
+        return Readiness(False, "Gateway sent an invalid reply")
+    models = result.get("data") if isinstance(result, dict) else None
+    if isinstance(models, list) and any(
+        isinstance(model, dict) and model.get("id") == settings.model for model in models
+    ):
+        return Readiness(True, "Model access verified")
+    return Readiness(False, "Key cannot use this model")
+
+
+def untrusted_tls(error: Exception) -> bool:
+    # urllib wraps handshake failures in URLError
+    cause = error.reason if isinstance(error, URLError) else error
+    return isinstance(cause, ssl.SSLCertVerificationError)
 
 
 def api_request(settings: Settings, path: str, data: bytes | None = None) -> Request:
     request = Request(f"{settings.api_url}{path}", data=data)
     if data is not None:
         request.add_header("Content-Type", "application/json")
-    if settings.api_key:
-        request.add_unredirected_header("Authorization", f"Bearer {settings.api_key}")
+    request.add_unredirected_header("Authorization", f"Bearer {settings.api_key}")
     return request
 
 
@@ -133,19 +134,19 @@ def demo_response(prompt: str) -> str:
     if "first request" in prompt or "cold start" in prompt:
         return (
             "A cold start includes loading model weights and preparing GPU memory. "
-            "Once vLLM's health endpoint responds, send a short request to measure inference separately."
+            "Once the model server is ready, send a short request to measure inference separately."
         )
-    if "switch" in prompt and "vllm" in prompt:
+    if "litellm" in prompt:
         return (
-            "Set `MODEL_BACKEND=vllm` and start the Docker Compose `gpu` profile. "
-            "The chat service will forward messages to the model server over the Compose network."
+            "Set `MODEL_BACKEND=litellm`, point `LLM_API_URL` at the Envoy edge, and set `LLM_API_KEY` "
+            "to a LiteLLM team key. Envoy forwards the request to LiteLLM, which checks the key and routes it to the model."
         )
     if "model serving" in prompt:
         return (
-            "Model serving makes a trained model available through an API. Here, Streamlit collects "
-            "chat messages, vLLM generates a reply, and the UI displays the response and its round-trip time."
+            "Model serving makes a trained model available through an API. Here, Streamlit sends chat messages "
+            "through Envoy to LiteLLM, LiteLLM routes them to the model, and the UI shows the reply and its round-trip time."
         )
-    return "This is a scripted demo reply. Switch to vLLM mode to generate answers with the model."
+    return "This is a scripted demo reply. Switch to LiteLLM mode to generate answers with the model."
 
 
 def complete(
@@ -179,7 +180,6 @@ def complete(
     request = api_request(settings, "/v1/chat/completions", json.dumps(body).encode("utf-8"))
     if request_id:
         request.add_header("X-Request-ID", request_id)
-    backend_name = "LiteLLM" if settings.backend == "litellm" else "vLLM"
     http = None
     try:
         with urlopen(request, timeout=120) as response:
@@ -187,21 +187,23 @@ def complete(
             result = json.load(response)
     except HTTPError as error:
         http = HTTPObservation.from_response(error)
-        if settings.backend == "litellm" and error.code in (401, 403):
+        if error.code in (401, 403):
             raise InferenceError(
                 f"LiteLLM denied the request (HTTP {error.code}). Check the key and model access.", http,
             ) from error
-        raise InferenceError(f"{backend_name} returned HTTP {error.code}. Check the server logs for details.", http) from error
+        raise InferenceError(f"LiteLLM returned HTTP {error.code}. Check the gateway logs for details.", http) from error
     except (OSError, HTTPException) as error:
-        raise InferenceError(f"{backend_name} is unreachable or timed out. Check its readiness and retry.", http) from error
+        if untrusted_tls(error):
+            raise InferenceError("The gateway's TLS certificate is not trusted. Set SSL_CERT_FILE to its CA.", http) from error
+        raise InferenceError("LiteLLM is unreachable or timed out. Check the gateway and retry.", http) from error
     except ValueError as error:
-        raise InferenceError(f"{backend_name} did not return valid JSON.", http) from error
+        raise InferenceError("LiteLLM did not return valid JSON.", http) from error
 
     try:
         text = result["choices"][0]["message"]["content"]
         output_tokens = (result.get("usage") or {}).get("completion_tokens")
     except (AttributeError, IndexError, KeyError, TypeError) as error:
-        raise InferenceError(f"{backend_name} returned an unexpected response.", http) from error
+        raise InferenceError("LiteLLM returned an unexpected response.", http) from error
     if not isinstance(text, str) or not text.strip():
-        raise InferenceError(f"{backend_name} returned an empty reply.", http)
+        raise InferenceError("LiteLLM returned an empty reply.", http)
     return Completion(text.strip(), round((perf_counter() - started) * 1000), output_tokens, http)

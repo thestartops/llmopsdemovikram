@@ -3,9 +3,12 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+*.pem
+.playwright-mcp/
 
 # Keep the project inputs visible even with global Markdown or text ignores.
 !/README.md
 !/requirements.txt
+!/requirements-dev.txt
 !/.env.example
 

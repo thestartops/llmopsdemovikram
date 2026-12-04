@@ -2,7 +2,6 @@
 
 from html import escape
 from pathlib import Path
-from time import perf_counter
 from uuid import uuid4
 
 import streamlit as st
@@ -13,16 +12,17 @@ from inference import (
     Completion,
     InferenceError,
     Message,
+    Readiness,
     Settings,
     complete,
     ready,
 )
-from request_flow import ChatTrace, flow_details
+from request_details import ChatTrace, details_html
 
 STARTER_PROMPTS = (
     ("What is model serving?", ":material/deployed_code:"),
     ("Why does the first request take longer?", ":material/timer:"),
-    ("How do I switch to vLLM?", ":material/swap_horiz:"),
+    ("How do I connect to LiteLLM?", ":material/swap_horiz:"),
 )
 
 st.set_page_config(page_title="Model Serving Demo", page_icon=":material/deployed_code:", layout="wide")
@@ -49,6 +49,12 @@ last_completion: Completion | None = st.session_state.last_completion
 demo_mode = settings.backend == "mock"
 
 
+@st.cache_data(ttl=15, show_spinner=False)
+def gateway_status(_settings: Settings) -> Readiness:
+    # one gateway check per 15s, not one per click. refresh clears it
+    return ready(_settings)
+
+
 def clear_chat() -> None:
     st.session_state.update(
         history=[], last_completion=None, failed_prompt=None, failed_error=None,
@@ -57,31 +63,26 @@ def clear_chat() -> None:
 
 
 with st.sidebar:
-    available = ready(settings)
+    readiness = gateway_status(settings)
+    available = readiness.ok
     if demo_mode:
         backend = "Scripted demo"
         model_id = ""
-        status = "Ready"
-    elif settings.backend == "litellm":
+    else:
         backend = "LiteLLM gateway"
         model_id = f"<dt>Model alias</dt><dd>{escape(settings.model)}</dd>"
-        status = "Model access verified" if available else "Check gateway and model access"
-    else:
-        backend = "vLLM"
-        model_id = f"<dt>Model</dt><dd>{escape(settings.model)}</dd>"
-        status = "Serving" if available else "Starting or unavailable"
     status_color = "ready" if available else "waiting"
     st.html(f"""
         <dl class="model-status">
             <dt>Backend</dt><dd>{backend}</dd>
             {model_id}
             <dt>Status</dt>
-            <dd class="service-status {status_color}"><span aria-hidden="true"></span>{status}</dd>
+            <dd class="service-status {status_color}"><span aria-hidden="true"></span>{escape(readiness.detail)}</dd>
         </dl>
         <h2 class="inference-heading">Inference</h2>
     """)
 
-    sampling_help = "Applies to vLLM replies. The demo uses scripted responses." if demo_mode else None
+    sampling_help = "Applies to model replies. The demo uses scripted responses." if demo_mode else None
     temperature = st.slider(
         "Temperature", 0.0, 2.0, DEFAULT_TEMPERATURE, 0.05, format="%.2f", help=sampling_help,
     )
@@ -104,7 +105,10 @@ with st.sidebar:
     with st.container(key="sidebar_actions", gap="small"):
         clear_column, refresh_column = st.columns(2, gap="small")
         clear_column.button("Clear chat", icon=":material/delete:", on_click=clear_chat, width="stretch")
-        refresh_column.button("Refresh", icon=":material/refresh:", help="Check server status.", width="stretch")
+        refresh_column.button(
+            "Refresh", icon=":material/refresh:", help="Check the gateway again.",
+            on_click=gateway_status.clear, width="stretch",
+        )
 
     request_count = len(history) // 2
     output_tokens = st.session_state.total_output_tokens
@@ -124,11 +128,13 @@ with st.sidebar:
 
 if demo_mode:
     intro.caption("Try the chat with scripted replies on any machine.")
+if not available:
+    st.warning(f"Chat is paused: {readiness.detail}. Fix it, then press **Refresh**.")
 
 with st.expander("Request Details"):
     details_slot = st.empty()
 trace: ChatTrace | None = st.session_state.chat_trace
-details_slot.html(flow_details(settings, trace))
+details_slot.html(details_html(settings, trace))
 
 prompt = None
 if not history and not st.session_state.failed_prompt:
@@ -155,11 +161,10 @@ if prompt:
     message: Message = {"role": "user", "content": prompt}
     request_id = str(uuid4())
     trace = ChatTrace(request_id)
-    details_slot.html(flow_details(settings, trace))
+    details_slot.html(details_html(settings, trace))
     with st.chat_message("user"):
         st.markdown(prompt)
     with st.spinner("Waiting for a reply…"):
-        started = perf_counter()
         try:
             answer = complete(
                 settings, [*history, message], max_tokens,
@@ -168,12 +173,12 @@ if prompt:
                 request_id=request_id,
             )
         except InferenceError as error:
-            elapsed_ms = round((perf_counter() - started) * 1000)
-            st.session_state.chat_trace = ChatTrace(request_id, "failed", elapsed_ms, error.http)
+            gateway_status.clear()
+            st.session_state.chat_trace = ChatTrace(request_id, error.http)
             st.session_state.failed_prompt = prompt
             st.session_state.failed_error = str(error)
         else:
-            st.session_state.chat_trace = ChatTrace(request_id, "completed", answer.elapsed_ms, answer.http)
+            st.session_state.chat_trace = ChatTrace(request_id, answer.http)
             history.extend([message, {"role": "assistant", "content": answer.text}])
             st.session_state.last_completion = answer
             if answer.output_tokens is not None:

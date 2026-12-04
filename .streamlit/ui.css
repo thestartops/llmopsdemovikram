@@ -40,21 +40,21 @@
     font-size: 0.98rem;
 }
 
-.request-flow {
-    container: request-flow / inline-size;
+.request-details {
+    container: request-details / inline-size;
     padding: 0.85rem 1rem;
     border: 1px solid var(--line);
     border-radius: 0.95rem;
     background: var(--paper);
 }
 
-.request-flow .flow-summary {
+.request-details .details-note {
     margin: 0 0 0.625rem;
     color: var(--muted-ink);
     font-size: 0.88rem;
 }
 
-.flow-details {
+.details-list {
     display: grid;
     grid-template-columns: 8.25rem minmax(0, 1fr);
     gap: 0.35rem 0.8rem;
@@ -63,11 +63,11 @@
     font-size: 0.85rem;
 }
 
-.flow-details dt { color: var(--muted-ink); }
-.flow-details dd { margin: 0; overflow-wrap: anywhere; }
+.details-list dt { color: var(--muted-ink); }
+.details-list dd { margin: 0; overflow-wrap: anywhere; }
 
-@container request-flow (max-width: 30rem) {
-    .flow-details { grid-template-columns: minmax(5rem, 30%) minmax(0, 1fr); }
+@container request-details (max-width: 30rem) {
+    .details-list { grid-template-columns: minmax(5rem, 30%) minmax(0, 1fr); }
 }
 
 .st-key-starter_prompts { margin-top: 1rem; }
