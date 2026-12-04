@@ -42,11 +42,9 @@ Set `MODEL_BACKEND=litellm`, `LLM_API_URL` to your LiteLLM or Envoy origin, and 
 
 The sidebar checks the alias with authenticated `GET /v1/models`. Send a chat prompt to verify that the gateway can also reach the model backend. The app sends the key from the Streamlit server with both requests.
 
-## Follow a request
+## Inspect a request
 
-The **Request Flow** tab above the chat shows the latest request. It updates while the app waits and when the request completes or fails. **Request Details** shows the completion endpoint, app request ID, and any HTTP status or correlation IDs returned by the endpoint.
-
-Set `CHAT_INGRESS=envoy` when the browser reaches Streamlit through Envoy. Set `LLM_API_HOP=envoy` when Streamlit sends completion requests through Envoy. For LiteLLM, set `LITELLM_UPSTREAM=simulator`, `vllm`, or `inference-pool` to describe its configured route. These values change the diagram. Configured hops show the deployment topology, and the HTTP badge shows the response observed by Streamlit.
+Expand **Request Details** above the chat to see the completion endpoint, app request ID, and any HTTP status or correlation IDs returned by the endpoint.
 
 **Advanced sampling** adds frequency and presence penalties. The default value of zero leaves each optional parameter out of the request. Sampling settings apply to model replies, and the mock backend returns scripted replies.
 

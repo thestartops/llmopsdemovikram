@@ -1,7 +1,0 @@
-[   46416ms] [WARNING] WebSocket onclose @ http://127.0.0.1:8503/static/js/index.CKCTizkM.js:28
-[   46830ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8503/_stcore/health:0
-[   46830ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8503/_stcore/host-config:0
-[   46931ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8503/_stcore/health:0
-[   46932ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8503/_stcore/host-config:0
-[   47087ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8503/_stcore/health:0
-[   47087ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:8503/_stcore/host-config:0

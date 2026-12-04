@@ -17,7 +17,7 @@ from inference import (
     complete,
     ready,
 )
-from request_flow import ChatTrace, flow_details, flow_graph
+from request_flow import ChatTrace, flow_details
 
 STARTER_PROMPTS = (
     ("What is model serving?", ":material/deployed_code:"),
@@ -125,11 +125,9 @@ with st.sidebar:
 if demo_mode:
     intro.caption("Try the chat with scripted replies on any machine.")
 
-flow_tab, details_tab = st.tabs(["Request Flow", "Request Details"], key="request_inspector")
-flow_slot = flow_tab.empty()
-details_slot = details_tab.empty()
+with st.expander("Request Details"):
+    details_slot = st.empty()
 trace: ChatTrace | None = st.session_state.chat_trace
-flow_slot.html(flow_graph(settings, trace))
 details_slot.html(flow_details(settings, trace))
 
 prompt = None
@@ -157,7 +155,6 @@ if prompt:
     message: Message = {"role": "user", "content": prompt}
     request_id = str(uuid4())
     trace = ChatTrace(request_id)
-    flow_slot.html(flow_graph(settings, trace))
     details_slot.html(flow_details(settings, trace))
     with st.chat_message("user"):
         st.markdown(prompt)
