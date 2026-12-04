@@ -1,0 +1,37 @@
+- generic [ref=f1e2]:
+  - generic [ref=f1e11]:
+    - heading "Inference" [level=2] [ref=f1e15]
+    - paragraph [ref=f1e20]: Backend vLLM
+    - paragraph [ref=f1e25]: Qwen/Qwen2.5-1.5B-Instruct
+    - button "refresh Refresh server status" [ref=f1e28] [cursor=pointer]:
+      - generic [ref=f1e30]:
+        - generic [ref=f1e31]: refresh
+        - paragraph [ref=f1e35]: Refresh server status
+    - status [ref=f1e38]:
+      - paragraph [ref=f1e42]: Ready
+    - button "add New conversation" [ref=f1e47] [cursor=pointer]:
+      - generic [ref=f1e49]:
+        - generic [ref=f1e50]: add
+        - paragraph [ref=f1e54]: New conversation
+  - generic [ref=f1e3]:
+    - banner [ref=f1e57]:
+      - generic [ref=f1e60]:
+        - button "Deploy" [ref=f1e62] [cursor=pointer]
+        - button "Main menu" [ref=f1e66] [cursor=pointer]
+    - generic [ref=f1e72]:
+      - heading "Model Serving Demo" [level=1] [ref=f1e77]:
+        - text: Model Serving Demo
+        - generic [ref=f1e78]:
+          - link "Link to heading":
+            - /url: "#model-serving-demo"
+      - heading "Try a prompt" [level=3] [ref=f1e83]:
+        - text: Try a prompt
+        - generic [ref=f1e84]:
+          - link "Link to heading":
+            - /url: "#try-a-prompt"
+      - button [ref=f1e87] [cursor=pointer]:
+        - paragraph [ref=f1e92]: What is model serving?
+      - button [ref=f1e95] [cursor=pointer]:
+        - paragraph [ref=f1e100]: Why does the first request take longer?
+      - button [ref=f1e103] [cursor=pointer]:
+        - paragraph [ref=f1e108]: How do I switch to vLLM?

@@ -1,0 +1,52 @@
+- generic [ref=e2]:
+  - generic [ref=e24]:
+    - heading "Inference" [level=2] [ref=e28]
+    - paragraph [ref=e33]: Backend Scripted demo
+    - status [ref=e36]:
+      - paragraph [ref=e40]: Ready
+    - button "add New conversation" [ref=e79] [cursor=pointer]:
+      - generic [ref=e81]:
+        - generic [ref=e82]: add
+        - paragraph [ref=e86]: New conversation
+    - separator [ref=e122]
+    - heading "Last reply" [level=2] [ref=e126]
+    - generic [ref=e129]:
+      - paragraph [ref=e133]: Round-trip time
+      - paragraph [ref=e136]: 0 ms
+  - generic [ref=e3]:
+    - banner [ref=e6]:
+      - generic [ref=e9]:
+        - button "Deploy" [ref=e11] [cursor=pointer]
+        - button "Main menu" [ref=e15] [cursor=pointer]
+    - generic [ref=e45]:
+      - generic [ref=e47]:
+        - heading "Model Serving Demo" [level=1] [ref=e52]:
+          - text: Model Serving Demo
+          - generic [ref=e53]:
+            - link "Link to heading":
+              - /url: "#model-serving-demo"
+        - paragraph [ref=e58]: Scripted replies let you try the chat without a GPU.
+        - generic [ref=e138]:
+          - generic [ref=e139]: face
+          - generic "Chat message from user" [ref=e142]:
+            - paragraph [ref=e148]: What is model serving?
+        - generic [ref=e150]:
+          - generic [ref=e151]: smart_toy
+          - generic "Chat message from assistant" [ref=e154]:
+            - paragraph [ref=e160]: Model serving makes a trained model available through an API. Here, Streamlit collects chat messages, vLLM generates a reply, and the UI displays the response and its round-trip time.
+        - generic [ref=e162]:
+          - generic [ref=e163]: face
+          - generic "Chat message from user" [ref=e166]:
+            - paragraph [ref=e172]: How do I switch to vLLM?
+        - generic [ref=e174]:
+          - generic [ref=e175]: smart_toy
+          - generic "Chat message from assistant" [ref=e178]:
+            - paragraph [ref=e184]:
+              - text: Set
+              - code [ref=e185]: MODEL_BACKEND=vllm
+              - text: and start the Docker Compose
+              - code [ref=e186]: gpu
+              - text: profile. The chat service will forward messages to the model server over the Compose network.
+      - generic [ref=e110]:
+        - textbox "Ask a question" [active] [ref=e112]
+        - button "Send message" [disabled] [ref=e114]

@@ -1,0 +1,39 @@
+- generic [ref=e2]:
+  - generic [ref=e24]:
+    - heading "Inference" [level=2] [ref=e28]
+    - paragraph [ref=e81]: Backend Scripted demo
+    - status [ref=e36]:
+      - paragraph [ref=e40]: Ready
+    - button "add New conversation" [ref=e83] [cursor=pointer]:
+      - generic [ref=e85]:
+        - generic [ref=e86]: add
+        - paragraph [ref=e90]: New conversation
+    - separator [ref=e95]
+    - heading "Last reply" [level=2] [ref=e99]
+    - generic [ref=e102]:
+      - paragraph [ref=e106]: Round-trip time
+      - paragraph [ref=e109]: 0 ms
+  - generic [ref=e3]:
+    - banner [ref=e6]:
+      - generic [ref=e9]:
+        - button "Deploy" [ref=e11] [cursor=pointer]
+        - button "Main menu" [ref=e15] [cursor=pointer]
+    - generic [ref=e45]:
+      - generic [ref=e47]:
+        - heading "Model Serving Demo" [level=1] [ref=e52]:
+          - text: Model Serving Demo
+          - generic [ref=e53]:
+            - link "Link to heading":
+              - /url: "#model-serving-demo"
+        - paragraph [ref=e58]: Scripted replies let you try the chat without a GPU.
+        - generic [ref=e111]:
+          - generic [ref=e112]: face
+          - generic "Chat message from user" [ref=e115]:
+            - paragraph [ref=e121]: What is model serving?
+        - generic [ref=e123]:
+          - generic [ref=e124]: smart_toy
+          - generic "Chat message from assistant" [ref=e127]:
+            - paragraph [ref=e133]: Model serving makes a trained model available through an API. Here, Streamlit collects chat messages, vLLM generates a reply, and the UI displays the response and its round-trip time.
+      - generic [ref=e136]:
+        - textbox "Ask a question" [ref=e138]
+        - button "Send message" [disabled] [ref=e140]
