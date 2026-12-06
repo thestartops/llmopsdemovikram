@@ -1,0 +1,14 @@
+# Linux kind lab: reach the host's loopback-only kubectl port-forward.
+services:
+  chat:
+    network_mode: host
+    ports: !reset []
+    extra_hosts:
+      - "llm.kind.local:127.0.0.1"
+    volumes:
+      - ./edge-ca.pem:/app/edge-ca.pem:ro
+    environment:
+      SSL_CERT_FILE: /app/edge-ca.pem
+    command: ["python", "-m", "streamlit", "run", "app.py", "--server.address=127.0.0.1", "--server.port=8502", "--server.headless=true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8502/_stcore/health', timeout=3).close()"]

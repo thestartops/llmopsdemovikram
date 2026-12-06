@@ -53,3 +53,15 @@ def test_gateway_status_is_cached_until_refresh(monkeypatch, gateway):
     assert len(gateway.calls) == 2
     assert not app.warning
     assert not app.chat_input[0].disabled
+
+
+def test_model_change_rechecks_readiness(monkeypatch, gateway):
+    use_gateway(monkeypatch, gateway.url)
+    gateway.replies["/v1/models"] = (200, {"data": [{"id": "llama-3.1-8b-instruct"}]}, {})
+    app = run_app()
+    assert not app.chat_input[0].disabled
+
+    monkeypatch.setenv("MODEL_NAME", "unavailable-model")
+    app.run()
+    assert app.chat_input[0].disabled
+    assert len(gateway.calls) == 2

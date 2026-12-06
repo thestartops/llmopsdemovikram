@@ -2,6 +2,36 @@
 
 A Streamlit chat for the AI inference platform: browser → Streamlit → Envoy edge (HTTPS) → LiteLLM → model. A scripted backend lets you try the interface on any machine without a cluster. The UI keeps chat history for the current session, reports gateway readiness, and shows round-trip latency and output token counts when the server provides them.
 
+## How the pieces fit together
+
+Streamlit sends the prompt. LiteLLM uses the requested model alias to choose its configured backend.
+
+```text
+Browser → Streamlit → Edge Envoy (HTTPS) → LiteLLM
+                                            ├─ Self-hosted alias → Inference Envoy → vLLM pod
+                                            └─ Hosted alias      → configured provider API
+```
+
+For the self-hosted route, Inference Envoy asks the endpoint picker which pod should serve the request. For the hosted route, configure the provider and credentials in LiteLLM first. The UI uses the same Edge URL for both routes.
+
+| Where | Responsibility |
+|---|---|
+| This demo | Runs the chat UI. Compose defines one service, `chat`. Mock mode works offline. |
+| `ai-inference-platform` | Configures the Edge route to LiteLLM and the private inference route to an `InferencePool` with an endpoint picker. Start with `charts/llm-gateway/templates/httproute.yaml` and `charts/inference-pool/templates/inferencepool.yaml`. |
+| `ai-inference-platform-infra` | Provisions the Azure infrastructure for the AKS deployment. The local learning path uses kind. |
+
+See the [client rehearsal plan and version audit](../plan.md) for repository ownership, release checks and demo milestones.
+
+## Learning progress
+
+| Date | Check | Result or next step |
+|---|---|---|
+| 2026-12-04 | Inspect the demo and platform manifests | Compose contains only `chat`. The LiteLLM HTTPRoute attaches to the HTTPS listener. The private model route references an InferencePool. |
+| Pending | Send one prompt through Edge on kind | Use the setup below. Verify model access in the sidebar, send a prompt, then correlate the result in Request Details with the gateway logs. Record the model alias and observed status here. |
+| Pending | Compare two users | Repeat the same prompt using two separate LiteLLM virtual keys. Record which model each user can access. Keep key values out of these notes. |
+
+After each lab, update the matching row with the date, what changed, and the result you actually observed.
+
 ## Run the scripted demo
 
 From the project directory, use Python 3.12:
@@ -49,7 +79,7 @@ The app verifies the edge certificate. A self-signed certificate (kind) or a Let
 The kind edge is a ClusterIP service that only answers for `llm.kind.local`:
 
 ```bash
-kubectl --context kind-aip-kind -n gateway port-forward svc/edge 8443:443
+kubectl --context kind-aip-kind -n envoy-proxies port-forward svc/edge 8443:443
 echo "127.0.0.1 llm.kind.local" | sudo tee -a /etc/hosts
 openssl s_client -connect 127.0.0.1:8443 -servername llm.kind.local </dev/null 2>/dev/null | openssl x509 > edge-ca.pem
 

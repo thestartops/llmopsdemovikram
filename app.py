@@ -50,9 +50,9 @@ demo_mode = settings.backend == "mock"
 
 
 @st.cache_data(ttl=15, show_spinner=False)
-def gateway_status(_settings: Settings) -> Readiness:
+def gateway_status(settings: Settings) -> Readiness:
     # one gateway check per 15s, not one per click. refresh clears it
-    return ready(_settings)
+    return ready(settings)
 
 
 def clear_chat() -> None:

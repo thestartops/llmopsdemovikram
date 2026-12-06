@@ -1,4 +1,5 @@
-/.env
+.env
+.env.*
 /.venv/
 __pycache__/
 *.py[cod]
@@ -8,6 +9,7 @@ __pycache__/
 
 # Keep the project inputs visible even with global Markdown or text ignores.
 !/README.md
+!/plan.md
 !/requirements.txt
 !/requirements-dev.txt
 !/.env.example
